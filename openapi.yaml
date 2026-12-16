@@ -1,0 +1,87 @@
+openapi: 3.0.3
+info:
+  title: MemLab API
+  version: 0.2.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: API and database health
+      responses:
+        "200": { description: Healthy }
+        "503": { description: Database unavailable }
+  /api/auth/register:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201": { description: Registered }
+        "400": { description: Validation error }
+        "409": { description: Email exists }
+  /api/auth/login:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /api/traces:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Saved traces }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, mode, algorithm, data]
+              properties:
+                name: { type: string }
+                mode: { type: string, enum: [allocation, paging, replacement] }
+                algorithm: { type: string }
+                memorySize: { type: integer }
+                frameCount: { type: integer }
+                pageSize: { type: integer }
+                data: {}
+      responses:
+        "201": { description: Core result saved }
+        "400": { description: Validation or core error }
+        "503": { description: Core unavailable }
+  /api/traces/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Trace found }
+        "404": { description: Trace not found }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

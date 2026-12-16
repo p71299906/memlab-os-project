@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: memlab
+      POSTGRES_USER: memlab
+      POSTGRES_PASSWORD: memlab
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memlab -d memlab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: memlab
+      DB_USER: memlab
+      DB_PASSWORD: memlab
+      JWT_SECRET: change-this-before-public-deployment
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
